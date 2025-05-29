@@ -23,8 +23,9 @@ public class ModelingPageController {
     }
 
     @PostMapping("/submit-modeling")
-    public String handleFormSubmit(@ModelAttribute EnterpriseInputDTO dto, Model model) {
-        // 1. Створення EnterpriseData та вкладених об'єктів
+    public String handleFormCalculate(@ModelAttribute EnterpriseInputDTO dto, Model model) {
+        // Побудова моделі, але без збереження в БД
+
         EnterpriseData enterprise = new EnterpriseData();
         enterprise.setType(dto.getType());
         enterprise.setAnnualOutput(dto.getAnnualOutput());
@@ -58,7 +59,76 @@ public class ModelingPageController {
         env.setEnterprise(enterprise);
         enterprise.setEnvironmentalParameters(env);
 
-        // 2. Нейронна мережа
+        // Нейромережа — обрахунок без збереження
+        SimpleNeuralNetwork nn = new SimpleNeuralNetwork();
+        float[] input = {
+                dto.getAnnualOutput(),
+                "Permanent".equalsIgnoreCase(dto.getSeasonality()) ? 1 : 0,
+                dto.getWasteAmount(),
+                dto.getWasteDensity(),
+                dto.getIsToxic() ? 1 : 0,
+                dto.getIsFlammable() ? 1 : 0,
+                dto.getIsBiodegradable() ? 1 : 0,
+                dto.getEfficiency(),
+                dto.getEnergyConsumption(),
+                dto.getCo2Emission(),
+                dto.getCost(),
+                dto.getProcessTime(),
+                dto.getStorageTemperature(),
+                dto.getEnvironmentHumidity(),
+                dto.getExpectedGrowth()
+        };
+
+        Results results = nn.predict(input, enterprise, dto.getMethod());
+        enterprise.setResults(results); // тільки щоб вивести графік, не для БД
+
+        // Повертаємо дані назад у шаблон
+        model.addAttribute("enterpriseDTO", dto);     // Повертаємо заповнену форму
+        model.addAttribute("results", results);       // Показуємо обрахунки
+        model.addAttribute("activeTab", "results");   // Переключаємось на табу "Результати"
+
+        return "modeling"; // Повернення на ту ж саму сторінку
+    }
+
+
+    @PostMapping("/save-modeling")
+    public String handleFormSave(@ModelAttribute EnterpriseInputDTO dto, Model model) {
+        EnterpriseData enterprise = new EnterpriseData();
+
+        // Повна побудова моделі:
+        enterprise.setType(dto.getType());
+        enterprise.setAnnualOutput(dto.getAnnualOutput());
+        enterprise.setSeasonality(dto.getSeasonality());
+
+        WasteData wasteData = new WasteData();
+        wasteData.setWasteType(dto.getWasteType());
+        wasteData.setWasteAmount(dto.getWasteAmount());
+        wasteData.setWasteDensity(dto.getWasteDensity());
+        wasteData.setWasteCondition(dto.getWasteCondition());
+        wasteData.setToxic(dto.getIsToxic());
+        wasteData.setFlammable(dto.getIsFlammable());
+        wasteData.setBiodegradable(dto.getIsBiodegradable());
+        wasteData.setEnterprise(enterprise);
+        enterprise.setWasteData(wasteData);
+
+        RecyclingProcess process = new RecyclingProcess();
+        process.setMethod(dto.getMethod());
+        process.setEfficiency(dto.getEfficiency());
+        process.setEnergyConsumption(dto.getEnergyConsumption());
+        process.setCo2Emission(dto.getCo2Emission());
+        process.setCost(dto.getCost());
+        process.setProcessTime(dto.getProcessTime());
+        process.setEnterprise(enterprise);
+        enterprise.setRecyclingProcess(process);
+
+        EnvironmentalParameters env = new EnvironmentalParameters();
+        env.setStorageTemperature(dto.getStorageTemperature());
+        env.setEnvironmentHumidity(dto.getEnvironmentHumidity());
+        env.setExpectedGrowth(dto.getExpectedGrowth());
+        env.setEnterprise(enterprise);
+        enterprise.setEnvironmentalParameters(env);
+
+        // Нейромережа (можеш також дублювати тут якщо треба перед збереженням)
         SimpleNeuralNetwork nn = new SimpleNeuralNetwork();
         float[] input = {
                 dto.getAnnualOutput(),
@@ -77,17 +147,18 @@ public class ModelingPageController {
                 dto.getEnvironmentHumidity(),
                 dto.getExpectedGrowth()
         };
-
         Results results = nn.predict(input, enterprise, dto.getMethod());
         enterprise.setResults(results);
 
-        // 3. Зберігаємо все
+        // ⬇️ ЗБЕРЕЖЕННЯ В БАЗУ
         enterpriseRepository.save(enterprise);
 
-        model.addAttribute("enterpriseDTO", new EnterpriseInputDTO());
+        model.addAttribute("saved", true); // можна показати повідомлення
+        model.addAttribute("enterpriseDTO", dto);
         model.addAttribute("results", results);
         model.addAttribute("activeTab", "results");
 
-        return "modeling"; // без редіректу, щоб передати об'єкт
+        return "modeling";
     }
+
 }

@@ -13,6 +13,7 @@ body {
 }
 
 .graph-carousel {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -33,14 +34,34 @@ body {
 }
 
 .arrow-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
   background: none;
   border: 1px solid #00ffff;
   color: #00ffff;
-  font-size: 20px;
   padding: 8px 12px;
-  border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.3s;
+}
+
+.arrow-btn:first-of-type {
+  left: -50px;
+}
+
+.arrow-btn:last-of-type {
+  right: -50px;
+}
+
+.results-graph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.save-button-wrapper {
+  margin-top: 20px;
+  text-align: center;
 }
 
 .arrow-btn:hover {

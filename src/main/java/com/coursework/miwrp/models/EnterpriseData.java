@@ -1,5 +1,6 @@
 package com.coursework.miwrp.models;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 
 @Entity
@@ -27,6 +28,7 @@ public class EnterpriseData {
     private EnvironmentalParameters environmentalParameters;
 
     @OneToOne(mappedBy = "enterprise", cascade = CascadeType.ALL)
+    @JsonManagedReference
     private Results results;
 
     public Long getId() {

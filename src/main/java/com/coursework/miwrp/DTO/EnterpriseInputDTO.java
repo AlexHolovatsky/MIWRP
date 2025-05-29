@@ -1,5 +1,10 @@
 package com.coursework.miwrp.DTO;
 
+import com.coursework.miwrp.models.EnterpriseData;
+import com.coursework.miwrp.models.EnvironmentalParameters;
+import com.coursework.miwrp.models.RecyclingProcess;
+import com.coursework.miwrp.models.WasteData;
+
 public class EnterpriseInputDTO {
     // Підприємство
     private String type;
@@ -85,5 +90,48 @@ public class EnterpriseInputDTO {
 
     public Float getExpectedGrowth() { return expectedGrowth; }
     public void setExpectedGrowth(Float expectedGrowth) { this.expectedGrowth = expectedGrowth; }
+
+    public static EnterpriseInputDTO fromEntity(EnterpriseData ent) {
+        EnterpriseInputDTO dto = new EnterpriseInputDTO();
+
+        // Enterprise
+        dto.setType(ent.getType());
+        dto.setAnnualOutput(ent.getAnnualOutput());
+        dto.setSeasonality(ent.getSeasonality());
+
+        // Waste
+        WasteData waste = ent.getWasteData();
+        if (waste != null) {
+            dto.setWasteType(waste.getWasteType());
+            dto.setWasteAmount(waste.getWasteAmount());
+            dto.setWasteDensity(waste.getWasteDensity());
+            dto.setWasteCondition(waste.getWasteCondition());
+            dto.setIsToxic(waste.getToxic());
+            dto.setIsFlammable(waste.getFlammable());
+            dto.setIsBiodegradable(waste.getBiodegradable());
+        }
+
+        // Recycling
+        RecyclingProcess process = ent.getRecyclingProcess();
+        if (process != null) {
+            dto.setMethod(process.getMethod());
+            dto.setEfficiency(process.getEfficiency());
+            dto.setEnergyConsumption(process.getEnergyConsumption());
+            dto.setCo2Emission(process.getCo2Emission());
+            dto.setCost(process.getCost());
+            dto.setProcessTime(process.getProcessTime());
+        }
+
+        // Environment
+        EnvironmentalParameters env = ent.getEnvironmentalParameters();
+        if (env != null) {
+            dto.setStorageTemperature(env.getStorageTemperature());
+            dto.setEnvironmentHumidity(env.getEnvironmentHumidity());
+            dto.setExpectedGrowth(env.getExpectedGrowth());
+        }
+
+        return dto;
+    }
+
 }
 

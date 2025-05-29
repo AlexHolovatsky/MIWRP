@@ -1,5 +1,6 @@
 package com.coursework.miwrp.models;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 
 @Entity
@@ -12,6 +13,7 @@ public class Results {
 
     @OneToOne
     @JoinColumn(name = "enterprise_id")
+    @JsonBackReference
     private EnterpriseData enterprise;
 
     @Column(name = "residual_waste_percentage")

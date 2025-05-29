@@ -136,7 +136,8 @@
           </div>
 
           <!-- 👇 Save Button всередині results-graph, але під графіком -->
-          <div style="margin-top: 20px; text-align: center; display: flex; justify-content: center; gap: 20px;">
+          <div style="margin-top: 20px; display: flex; justify-content: center; align-items: center; gap: 20px;">
+          <button type="button" class="submit" onclick="openSearchPopup()">🔍 Search</button>
             <button type="button" class="submit" onclick="generatePDF()">🖨️ Generate PDF</button>
             <button type="button" class="submit" onclick="saveResults()">💾 Save</button>
           </div>
@@ -148,8 +149,95 @@
       </div>
     </div>
   </div>
-
+  <div id="searchPopup" class="popup-overlay" style="display: none;">
+    <div class="popup">
+      <div class="popup-header">
+        <input type="text" id="searchInput" placeholder="Search enterprise..." />
+        <button onclick="closeSearchPopup()" class="close-btn">✖</button>
+      </div>
+      <div class="popup-table">
+        <table>
+          <thead>
+          <tr><th>Enterprise Name</th><th>Select</th></tr>
+          </thead>
+          <tbody id="enterpriseTableBody">
+          <!-- JS наповнить цю таблицю -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
   <script>
+    function openSearchPopup() {
+      document.getElementById("searchPopup").style.display = "flex";
+      loadEnterprises(); // підгружаємо список
+    }
+
+    function closeSearchPopup() {
+      document.getElementById("searchPopup").style.display = "none";
+    }
+
+    function loadEnterprises() {
+      fetch("/api/enterprises") // зроби контролер, що повертає JSON
+              .then(res => res.json())
+              .then(data => {
+                window.enterprises = data; // зберігаємо глобально
+                renderEnterpriseTable(data);
+              });
+    }
+
+    function renderEnterpriseTable(data) {
+      const tbody = document.getElementById("enterpriseTableBody");
+      tbody.innerHTML = "";
+      data.forEach(ent => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+      <td>${ent.type}</td>
+      <td><button onclick="selectEnterprise('${ent.id}')">Select</button></td>
+    `;
+        tbody.appendChild(row);
+      });
+    }
+
+    document.getElementById("searchInput").addEventListener("input", function () {
+      const query = this.value.toLowerCase();
+      const filtered = window.enterprises.filter(ent => ent.type.toLowerCase().includes(query));
+      renderEnterpriseTable(filtered);
+    });
+
+    function selectEnterprise(id) {
+      fetch(`/api/enterprises/${id}`)
+              .then(res => res.json())
+              .then(data => {
+                fillFormFromEnterprise(data);
+                closeSearchPopup();
+                showTab("results"); // відкриваємо таб результатів
+              });
+    }
+
+    function fillFormFromEnterprise(data) {
+      const form = document.getElementById("modelForm");
+      if (!form) return;
+
+      for (const [key, value] of Object.entries(data)) {
+        const field = form.querySelector(`[name="${key}"]`);
+        if (!field) continue;
+
+        if (field.type === "checkbox") {
+          field.checked = !!value;
+        } else if (field.type === "radio") {
+          const radio = form.querySelector(`input[name="${key}"][value="${value}"]`);
+          if (radio) radio.checked = true;
+        } else {
+          field.value = value;
+        }
+      }
+
+      // Тригеримо сабміт форму вручну:
+      form.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+
+
     let chartInstance = null;
     let chartIndex = 0;
 

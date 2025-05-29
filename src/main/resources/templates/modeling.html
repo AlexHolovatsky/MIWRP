@@ -1,0 +1,351 @@
+<!-- File: pages-html/modeling.html -->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Моделювання процесів</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="../styles-css/modeling.css">
+  <link rel="stylesheet" href="../styles-css/results.css">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="header">
+    <div class="logo">🔁 EcoModel</div>
+    <a href="../pages-html/index.html" class="logout">← Exit</a>
+  </header>
+
+  <div class="container">
+    <h1>PROCESS MODELING<br>RECYCLING</h1>
+
+    <div class="tabs">
+      <button class="tab" th:classappend="${activeTab} == 'input' ? ' active' : ''" onclick="showTab('input')">Entering</button>
+      <button class="tab" th:classappend="${activeTab} == 'results' ? ' active' : ''" onclick="showTab('results')">Results</button>
+    </div>
+
+    <div id="input" class="tab-content" th:classappend="${activeTab} == 'input' ? ' active' : ''">
+      <form class="form" id="modelForm" th:action="@{/submit-modeling}" th:object="${enterpriseDTO}" method="post">
+        <h2>Entering enterprise and recycling parameters</h2>
+
+        <!-- Підприємство -->
+        <fieldset>
+          <legend>Enterprise data</legend>
+          <div class="row">
+            <input type="text" th:field="*{type}" placeholder="Type of enterprise">
+            <input type="text" th:field="*{annualOutput}" placeholder="Annual production volume">
+          </div>
+          <div class="row radio">
+            <label>Seasonality of production:</label>
+            <label><input type="radio" th:field="*{seasonality}" value="Permanent"> Permanent</label>
+            <label><input type="radio" th:field="*{seasonality}" value="Seasonal"> Seasonal</label>
+          </div>
+        </fieldset>
+
+        <!-- Відходи -->
+        <fieldset>
+          <legend>Waste data</legend>
+          <div class="row">
+            <select th:field="*{wasteType}" class="styled-select">
+              <option value="" disabled selected hidden>Waste type</option>
+              <option value="Органічні">Organic</option>
+              <option value="Пластик">Plastic</option>
+              <option value="Метал">Metal</option>
+            </select>
+            <input type="text" th:field="*{wasteAmount}" placeholder="Amount of waste">
+          </div>
+          <div class="row">
+            <input type="text" th:field="*{wasteDensity}" placeholder="Waste density">
+            <input type="text" th:field="*{wasteCondition}" placeholder="Waste status">
+          </div>
+          <div class="checkboxes">
+            <label><input type="checkbox" th:field="*{isToxic}"> Toxicity</label>
+            <label><input type="checkbox" th:field="*{isFlammable}"> Combustibility</label>
+            <label><input type="checkbox" th:field="*{isBiodegradable}"> Biodegradability</label>
+          </div>
+        </fieldset>
+
+
+        <!-- Рециркуляція -->
+        <fieldset>
+          <legend>Recycling process data</legend>
+          <div class="row">
+            <select th:field="*{method}" class="styled-select">
+              <option value="" disabled selected hidden>Recycling method</option>
+              <option value="Separation">Separation</option>
+              <option value="Incineration">Incineration</option>
+              <option value="Composting">Composting</option>
+            </select>
+            <input type="text" th:field="*{efficiency}" placeholder="Recycling efficiency">
+          </div>
+          <div class="row">
+            <input type="text" th:field="*{energyConsumption}" placeholder="Energy consumption">
+            <input type="text" th:field="*{co2Emission}" placeholder="CO₂ emissions">
+          </div>
+          <div class="row">
+            <input type="text" th:field="*{cost}" placeholder="Recycling cost">
+            <input type="text" th:field="*{processTime}" placeholder="Process time">
+          </div>
+        </fieldset>
+
+        <!-- Екологічні параметри -->
+        <fieldset>
+          <legend>Additional environmental parameters</legend>
+          <div class="row">
+            <input type="text" th:field="*{storageTemperature}" placeholder="Storage temperature">
+            <input type="text" th:field="*{environmentHumidity}" placeholder="Ambient humidity">
+          </div>
+          <div class="row">
+            <input type="text" th:field="*{expectedGrowth}" placeholder="Expected production growth">
+          </div>
+        </fieldset>
+        <div class="row" style="justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <label for="uploadJson" class="upload-btn">Upload</label>
+          <input type="file" id="uploadJson" accept=".json" style="display: none;" />
+          <button type="button" onclick="clearForm()" class="submit">Clear</button>
+          <button type="submit" class="submit">Calculate</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="results" class="tab-content" th:classappend="${activeTab} == 'results' ? ' active' : ''">
+      <div class="results-container" th:if="${results != null}">
+        <div class="results-text">
+          <h2>♻️ Results</h2>
+
+          <p>Forecast of residual waste (% of initial mass)</p>
+          <h3 th:text="${results.residualWastePercentage} + '%'">--</h3>
+
+          <p>CO₂ emission forecast (kg)</p>
+          <h3 th:text="${results.predictedCo2Emission}">--</h3>
+
+          <p>Recycling process efficiency forecast (%)</p>
+          <h3 th:text="${results.predictedEfficiency} + '%'">--</h3>
+
+          <p>Optimal method</p>
+          <h3 th:text="${results.optimalMethod}">--</h3>
+        </div>
+        <div class="results-graph">
+          <div class="graph-carousel">
+            <button onclick="previousChart()" class="arrow-btn">◀</button>
+            <canvas id="resultsChart" width="400" height="300"></canvas>
+            <button onclick="nextChart()" class="arrow-btn">▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div th:if="${results == null}">
+        <p>The results have not yet been calculated. Fill in the form and click "Calculate".</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let chartInstance = null;
+    let chartIndex = 0;
+
+    const chartConfigs = [];
+
+    function showTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      const index = tabId === 'input' ? 0 : 1;
+      document.querySelectorAll('.tab')[index].classList.add('active');
+    }
+
+
+    function clearForm() {
+      const form = document.getElementById("modelForm");
+      if (form) {
+        form.reset();
+        showTab('input');
+      }
+    }
+
+    function renderChart(config) {
+      const ctx = document.getElementById('resultsChart');
+      if (ctx) {
+        if (chartInstance) {
+          chartInstance.destroy();
+        }
+        chartInstance = new Chart(ctx, config);
+      }
+    }
+
+    function nextChart() {
+      if (chartConfigs.length === 0) return;
+      chartIndex = (chartIndex + 1) % chartConfigs.length;
+      renderChart(chartConfigs[chartIndex]);
+    }
+
+    function previousChart() {
+      if (chartConfigs.length === 0) return;
+      chartIndex = (chartIndex - 1 + chartConfigs.length) % chartConfigs.length;
+      renderChart(chartConfigs[chartIndex]);
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const form = document.getElementById("modelForm");
+      if (form) {
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+
+          const formData = new FormData(form);
+
+          fetch("/submit-modeling", {
+            method: "POST",
+            body: new URLSearchParams(formData),
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded'
+            }
+          })
+                  .then(response => response.text())
+                  .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, "text/html");
+
+                    const newResults = doc.getElementById("results");
+                    const currentResults = document.getElementById("results");
+                    if (newResults && currentResults) {
+                      currentResults.innerHTML = newResults.innerHTML;
+                      showTab('results');
+
+                      const r = parseFloat(newResults.querySelector('h3:nth-of-type(1)').innerText.replace('%', ''));
+                      const c = parseFloat(newResults.querySelector('h3:nth-of-type(2)').innerText);
+                      const e = parseFloat(newResults.querySelector('h3:nth-of-type(3)').innerText.replace('%', ''));
+
+                      // Створюємо кілька графіків
+                      chartConfigs.length = 0;
+                      chartIndex = 0;
+
+                      chartConfigs.push({
+                        type: 'bar',
+                        data: {
+                          labels: ['Residual Waste (%)', 'CO₂ Emissions (kg)', 'Efficiency (%)'],
+                          datasets: [{
+                            label: 'Recycling Results',
+                            data: [r, c, e],
+                            backgroundColor: ['#00ffff55', '#ff005555', '#00ff8855'],
+                            borderColor: ['#00ffff', '#ff0055', '#00ff88'],
+                            borderWidth: 1
+                          }]
+                        },
+                        options: getChartOptions()
+                      });
+
+                      chartConfigs.push({
+                        type: 'doughnut',
+                        data: {
+                          labels: ['Residual Waste', 'Recycled'],
+                          datasets: [{
+                            data: [r, 100 - r],
+                            backgroundColor: ['#ff6600', '#00ffff'],
+                            borderWidth: 1
+                          }]
+                        },
+                        options: getChartOptions('Residual Waste Ratio')
+                      });
+
+                      chartConfigs.push({
+                        type: 'line',
+                        data: {
+                          labels: ['Initial', 'Mid Process', 'Final'],
+                          datasets: [{
+                            label: 'Efficiency Over Time',
+                            data: [e * 0.6, e * 0.8, e],
+                            fill: false,
+                            borderColor: '#00ffff',
+                            tension: 0.3
+                          }]
+                        },
+                        options: getChartOptions()
+                      });
+
+                      renderChart(chartConfigs[chartIndex]);
+                    }
+                  })
+                  .catch(err => {
+                    alert("❌ Сталася помилка. Перевірте заповнення форми.");
+                    console.error(err);
+                  });
+        });
+      }
+    });
+
+    document.getElementById("uploadJson").addEventListener("change", function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = JSON.parse(e.target.result);
+
+          // Прості текстові поля
+          for (const [key, value] of Object.entries(data)) {
+            const field = document.querySelector(`[name="${key}"]`);
+            if (!field) continue;
+
+            if (field.type === "checkbox") {
+              field.checked = !!value;
+            } else if (field.type === "radio") {
+              const radio = document.querySelector(`input[name="${key}"][value="${value}"]`);
+              if (radio) radio.checked = true;
+            } else {
+              field.value = value;
+            }
+          }
+        } catch (err) {
+          alert("❌ Invalid JSON file.");
+          console.error("Error parsing JSON:", err);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function getChartOptions(title = 'Chart') {
+      return {
+        responsive: true,
+        plugins: {
+          legend: {
+            labels: {
+              color: '#00ffff',
+              font: {
+                family: 'Orbitron'
+              }
+            }
+          },
+          title: {
+            display: true,
+            text: title,
+            color: '#00ffff',
+            font: {
+              size: 18,
+              family: 'Orbitron'
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              color: '#00ffff',
+              font: { family: 'Orbitron' }
+            },
+            grid: { color: '#00ffff22' }
+          },
+          x: {
+            ticks: {
+              color: '#00ffff',
+              font: { family: 'Orbitron' }
+            },
+            grid: { color: '#00ffff22' }
+          }
+        }
+      };
+    }
+  </script>
+
+</body>
+</html>

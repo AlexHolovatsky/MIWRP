@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система рециркуляції</title>
+    <link rel="stylesheet" href="../styles-css/style.css">
+</head>
+<body>
+
+<div class="welcome-screen" id="welcome">
+    <p>Ласкаво просимо до системи<br>моделювання рециркуляції відходів</p>
+</div>
+
+<div class="mode-screen" id="mode">
+    <div class="section monitoring" onclick="window.location.href='/monitoring'">
+        <div class="section-inner">
+        <h1>Моніторинг</h1>
+        </div>
+    </div>
+    <div class="section modeling" onclick="window.location.href='/modeling'">
+        <div class="section-inner">
+        <h1>Моделювання</h1>
+    </div>
+    </div>
+</div>
+
+<script src="../code-js/script.js"></script>
+</body>
+</html>

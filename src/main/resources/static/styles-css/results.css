@@ -1,0 +1,59 @@
+/* File: styles-css/results.css */
+.tab-content {
+  display: none;
+}
+.tab-content.active {
+  display: block;
+}
+
+.results-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 40px;
+  padding: 40px 0;
+  flex-wrap: wrap;
+}
+
+.results-text {
+  flex: 1;
+  min-width: 300px;
+}
+
+.results-text h2 {
+  font-size: 28px;
+  margin-bottom: 30px;
+  color: #00ffff;
+}
+
+.results-text p {
+  margin-top: 20px;
+  margin-bottom: 5px;
+  font-size: 14px;
+  color: #ffffffcc;
+}
+
+.results-text h3 {
+  font-size: 36px;
+  margin: 0;
+  color: #ffffff;
+}
+
+.results-graph {
+  flex: 1;
+  min-width: 300px;
+  max-width: 450px;
+  border: 1px solid #00ffff33;
+  padding: 20px;
+  border-radius: 10px;
+  background-color: rgba(0, 20, 40, 0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.results-graph img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 10px #00ffff33);
+}

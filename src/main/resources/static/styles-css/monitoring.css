@@ -1,0 +1,480 @@
+/* ========= ГЛОБАЛЬНІ ЗМІННІ ========= */
+:root {
+    --bg-gradient: radial-gradient(circle at 0% 0%, #1f2937 0, #020617 45%, #020617 100%);
+    --panel-bg: rgba(15, 23, 42, 0.88);
+    --panel-border: rgba(148, 163, 184, 0.35);
+    --card-bg: rgba(15, 23, 42, 0.95);
+    --accent: #22c55e;
+    --accent-soft: rgba(34, 197, 94, 0.15);
+    --accent-strong: rgba(34, 197, 94, 0.25);
+    --danger: #ef4444;
+    --warning: #eab308;
+    --muted: #9ca3af;
+    --text-main: #e5e7eb;
+    --text-strong: #f9fafb;
+    --radius-xl: 20px;
+    --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.55);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body a{
+    height: 100%;
+    text-decoration: none !important;
+    color: #9ca3af !important;
+}
+
+/* Якщо у тебе вже є body в глобальному стилі — підлаштуй ці властивості */
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-gradient);
+    color: var(--text-main);
+}
+
+/* ========= ЛЕЙАУТ СТОРІНКИ ========= */
+
+.monitoring-layout {
+    display: flex;
+    flex-direction: row;
+    min-height: 100vh;
+    padding: 24px;
+    gap: 20px;
+}
+
+@media (max-width: 960px) {
+    .monitoring-layout {
+        flex-direction: column;
+        padding: 16px;
+    }
+}
+
+/* ========= САЙДБАР ========= */
+
+.sidebar {
+    width: 320px;
+    max-width: 100%;
+    background: var(--panel-bg);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--panel-border);
+    box-shadow: var(--shadow-soft);
+    padding: 18px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    backdrop-filter: blur(18px);
+}
+
+@media (max-width: 960px) {
+    .sidebar {
+        width: 100%;
+        order: 2;
+    }
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.sidebar-accent-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+}
+
+.sidebar-header-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-title {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-strong);
+}
+
+.sidebar-subtitle {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+/* ========= СТАТИСТИКА ========= */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.stat-card {
+    background: var(--card-bg);
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 10px 10px 9px;
+}
+
+.stat-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+.stat-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: var(--muted);
+}
+
+.stat-chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+}
+
+.stat-chip-dot--danger {
+    background: var(--danger);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+}
+
+.stat-chip-dot--warning {
+    background: var(--warning);
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.9);
+}
+
+.stat-chip-dot--ok {
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+}
+
+/* ========= ФІЛЬТРИ ========= */
+
+.filters-block {
+    margin-top: 4px;
+}
+
+.filters-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+.filter-group {
+    margin-bottom: 10px;
+}
+
+.filter-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+}
+
+.filter-label span {
+    color: var(--muted);
+}
+
+.filter-select,
+.filter-range {
+    width: 100%;
+    background: rgba(15, 23, 42, 0.9);
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.5);
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    outline: none;
+}
+
+.filter-select:focus,
+.filter-range:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.5);
+}
+
+.filter-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+    cursor: pointer;
+}
+
+.filter-checkbox input {
+    accent-color: var(--accent);
+}
+
+/* ========= ЛЕГЕНДА ========= */
+
+.legend {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.5);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--muted);
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+}
+
+.legend-dot--low {
+    background: #22c55e;
+}
+
+.legend-dot--medium {
+    background: #eab308;
+}
+
+.legend-dot--high {
+    background: #ef4444;
+}
+
+.legend-dot--recycling {
+    background: #0ea5e9;
+}
+
+/* ========= ПРАВА ЧАСТИНА З МАПОЮ ========= */
+
+.map-wrapper {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+@media (max-width: 960px) {
+    .map-wrapper {
+        order: 1;
+        min-height: 60vh;
+    }
+}
+
+.map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.map-title-block {
+    display: flex;
+    flex-direction: column;
+}
+
+.map-title {
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-strong);
+}
+
+.map-subtitle {
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.map-period-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.9);
+    color: var(--muted);
+}
+
+.map-period-value {
+    color: var(--text-main);
+    font-weight: 500;
+}
+
+/* ========= МАПА ========= */
+
+.map-container {
+    position: relative;
+    flex: 1;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid rgba(148, 163, 184, 0.45);
+}
+
+#map {
+    width: 100%;
+    height: 100%;
+    min-height: 380px;
+}
+
+.map-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.18) 0, transparent 52%);
+    opacity: 0.4;
+    mix-blend-mode: soft-light;
+}
+
+.map-infobar {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    padding: 8px 12px;
+    background: rgba(15, 23, 42, 0.92);
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    font-size: 0.76rem;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.map-infobar strong {
+    color: var(--text-main);
+}
+
+/* ========= ПОПАПИ LEAFLET ========= */
+
+.leaflet-popup-content-wrapper {
+    background: rgba(15, 23, 42, 0.98);
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.6);
+    color: var(--text-main);
+}
+
+.leaflet-popup-tip {
+    background: rgba(15, 23, 42, 0.98);
+    border: 1px solid rgba(148, 163, 184, 0.6);
+}
+
+/* Внутрішні елементи попапа, які ми задали в HTML */
+
+.popup-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-strong);
+    margin-bottom: 4px;
+}
+
+.popup-city {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+.popup-tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.popup-tag {
+    font-size: 0.7rem;
+    padding: 3px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.7);
+    background: rgba(15, 23, 42, 0.9);
+}
+
+.popup-tag--type {
+    border-color: rgba(56, 189, 248, 0.8);
+    color: #7dd3fc;
+}
+
+.popup-tag--impact-high {
+    border-color: rgba(239, 68, 68, 0.9);
+    color: #fecaca;
+}
+
+.popup-tag--impact-medium {
+    border-color: rgba(234, 179, 8, 0.9);
+    color: #facc15;
+}
+
+.popup-tag--impact-low {
+    border-color: rgba(34, 197, 94, 0.9);
+    color: #bbf7d0;
+}
+
+.popup-metrics {
+    font-size: 0.77rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 10px;
+}
+
+.popup-metrics span {
+    color: var(--muted);
+}
+
+.popup-metrics strong {
+    color: var(--text-main);
+}
+
+.popup-metric {
+    /* просто для можливого дооформлення */
+}
+
+/* ========= АДАПТИВНІСТЬ ДЛЯ МОБІЛОК ========= */
+
+@media (max-width: 640px) {
+    .map-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .map-period-pill {
+        align-self: flex-start;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}

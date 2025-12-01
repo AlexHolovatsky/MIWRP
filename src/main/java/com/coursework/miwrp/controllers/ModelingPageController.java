@@ -1,7 +1,8 @@
 package com.coursework.miwrp.controllers;
 import com.coursework.miwrp.DTO.EnterpriseInputDTO;
+import com.coursework.miwrp.Services.NeuralNetworkService;
 import com.coursework.miwrp.models.*;
-import com.coursework.miwrp.neuralNetwork.SimpleNeuralNetwork;
+import com.coursework.miwrp.neuralNetwork.FeatureMapper;
 import com.coursework.miwrp.repositories.EnterpriseDataRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -14,13 +15,23 @@ import java.util.stream.Collectors;
 @Controller
 public class ModelingPageController {
 
+    private final NeuralNetworkService nnService;
+
+    public ModelingPageController(NeuralNetworkService nnService) {
+        this.nnService = nnService;
+    }
+
     @Autowired
     private EnterpriseDataRepository enterpriseRepository;
 
     @GetMapping("/modeling")
-    public String modeling(Model model) {
-        model.addAttribute("enterpriseDTO", new EnterpriseInputDTO());
-        return "modeling";
+    public String showModelingPage(Model model) {
+        // якщо атрибут ще не переданий (наприклад після redirect), створюємо новий
+        if (!model.containsAttribute("enterpriseDTO")) {
+            model.addAttribute("enterpriseDTO", new EnterpriseInputDTO());
+        }
+        model.addAttribute("activeTab", "input");
+        return "modeling"; // або "pages-html/modeling", якщо файл лежить у підпапці
     }
 
     @RestController
@@ -45,142 +56,101 @@ public class ModelingPageController {
     }
 
     @PostMapping("/submit-modeling")
-    public String handleFormCalculate(@ModelAttribute EnterpriseInputDTO dto, Model model) {
-        // Побудова моделі, але без збереження в БД
+    public String submitModeling(@ModelAttribute("enterpriseDTO") EnterpriseInputDTO dto,
+                                 Model model) {
 
-        EnterpriseData enterprise = new EnterpriseData();
-        enterprise.setType(dto.getType());
-        enterprise.setAnnualOutput(dto.getAnnualOutput());
-        enterprise.setSeasonality(dto.getSeasonality());
+        // 1) DTO -> Entity
+        EnterpriseData enterprise = mapDtoToEntity(dto);
 
-        WasteData wasteData = new WasteData();
-        wasteData.setWasteType(dto.getWasteType());
-        wasteData.setWasteAmount(dto.getWasteAmount());
-        wasteData.setWasteDensity(dto.getWasteDensity());
-        wasteData.setWasteCondition(dto.getWasteCondition());
-        wasteData.setToxic(dto.getIsToxic());
-        wasteData.setFlammable(dto.getIsFlammable());
-        wasteData.setBiodegradable(dto.getIsBiodegradable());
-        wasteData.setEnterprise(enterprise);
-        enterprise.setWasteData(wasteData);
+        // 2) Фічі для нейронки
+        float[] input = FeatureMapper.toInputVector(enterprise);
 
-        RecyclingProcess process = new RecyclingProcess();
-        process.setMethod(dto.getMethod());
-        process.setEfficiency(dto.getEfficiency());
-        process.setEnergyConsumption(dto.getEnergyConsumption());
-        process.setCo2Emission(dto.getCo2Emission());
-        process.setCost(dto.getCost());
-        process.setProcessTime(dto.getProcessTime());
-        process.setEnterprise(enterprise);
-        enterprise.setRecyclingProcess(process);
+        // 3) Виклик NN
+        String method = enterprise.getRecyclingProcess() != null &&
+                enterprise.getRecyclingProcess().getMethod() != null
+                ? enterprise.getRecyclingProcess().getMethod()
+                : "unknown_method";
 
-        EnvironmentalParameters env = new EnvironmentalParameters();
-        env.setStorageTemperature(dto.getStorageTemperature());
-        env.setEnvironmentHumidity(dto.getEnvironmentHumidity());
-        env.setExpectedGrowth(dto.getExpectedGrowth());
-        env.setEnterprise(enterprise);
-        enterprise.setEnvironmentalParameters(env);
+        Results results = nnService.predict(input, enterprise);
 
-        // Нейромережа — обрахунок без збереження
-        SimpleNeuralNetwork nn = new SimpleNeuralNetwork();
-        float[] input = {
-                dto.getAnnualOutput(),
-                "Permanent".equalsIgnoreCase(dto.getSeasonality()) ? 1 : 0,
-                dto.getWasteAmount(),
-                dto.getWasteDensity(),
-                dto.getIsToxic() ? 1 : 0,
-                dto.getIsFlammable() ? 1 : 0,
-                dto.getIsBiodegradable() ? 1 : 0,
-                dto.getEfficiency(),
-                dto.getEnergyConsumption(),
-                dto.getCo2Emission(),
-                dto.getCost(),
-                dto.getProcessTime(),
-                dto.getStorageTemperature(),
-                dto.getEnvironmentHumidity(),
-                dto.getExpectedGrowth()
-        };
+        // 4) Виводимо на Results-tab
+        model.addAttribute("results", results);
+        model.addAttribute("enterpriseDTO", dto);
+        model.addAttribute("activeTab", "results");
 
-        Results results = nn.predict(input, enterprise, dto.getMethod());
-        enterprise.setResults(results); // тільки щоб вивести графік, не для БД
-
-        // Повертаємо дані назад у шаблон
-        model.addAttribute("enterpriseDTO", dto);     // Повертаємо заповнену форму
-        model.addAttribute("results", results);       // Показуємо обрахунки
-        model.addAttribute("activeTab", "results");   // Переключаємось на табу "Результати"
-
-        return "modeling"; // Повернення на ту ж саму сторінку
+        return "modeling";
     }
 
 
     @PostMapping("/save-modeling")
-    public String handleFormSave(@ModelAttribute EnterpriseInputDTO dto, Model model) {
-        EnterpriseData enterprise = new EnterpriseData();
+    public String handleFormSave(@ModelAttribute("enterpriseDTO") EnterpriseInputDTO dto,
+                                 Model model) {
 
-        // Повна побудова моделі:
-        enterprise.setType(dto.getType());
-        enterprise.setAnnualOutput(dto.getAnnualOutput());
-        enterprise.setSeasonality(dto.getSeasonality());
+        // 1) DTO -> Entity
+        EnterpriseData enterprise = mapDtoToEntity(dto);
 
-        WasteData wasteData = new WasteData();
-        wasteData.setWasteType(dto.getWasteType());
-        wasteData.setWasteAmount(dto.getWasteAmount());
-        wasteData.setWasteDensity(dto.getWasteDensity());
-        wasteData.setWasteCondition(dto.getWasteCondition());
-        wasteData.setToxic(dto.getIsToxic());
-        wasteData.setFlammable(dto.getIsFlammable());
-        wasteData.setBiodegradable(dto.getIsBiodegradable());
-        wasteData.setEnterprise(enterprise);
-        enterprise.setWasteData(wasteData);
+        // 2) NN-передбачення (та сама мережа!)
+        float[] input = FeatureMapper.toInputVector(enterprise);
 
-        RecyclingProcess process = new RecyclingProcess();
-        process.setMethod(dto.getMethod());
-        process.setEfficiency(dto.getEfficiency());
-        process.setEnergyConsumption(dto.getEnergyConsumption());
-        process.setCo2Emission(dto.getCo2Emission());
-        process.setCost(dto.getCost());
-        process.setProcessTime(dto.getProcessTime());
-        process.setEnterprise(enterprise);
-        enterprise.setRecyclingProcess(process);
+        String method = enterprise.getRecyclingProcess() != null &&
+                enterprise.getRecyclingProcess().getMethod() != null
+                ? enterprise.getRecyclingProcess().getMethod()
+                : "unknown_method";
 
-        EnvironmentalParameters env = new EnvironmentalParameters();
-        env.setStorageTemperature(dto.getStorageTemperature());
-        env.setEnvironmentHumidity(dto.getEnvironmentHumidity());
-        env.setExpectedGrowth(dto.getExpectedGrowth());
-        env.setEnterprise(enterprise);
-        enterprise.setEnvironmentalParameters(env);
-
-        // Нейромережа (можеш також дублювати тут якщо треба перед збереженням)
-        SimpleNeuralNetwork nn = new SimpleNeuralNetwork();
-        float[] input = {
-                dto.getAnnualOutput(),
-                dto.getSeasonality().equals("Постійна") ? 1 : 0,
-                dto.getWasteAmount(),
-                dto.getWasteDensity(),
-                dto.getIsToxic() ? 1 : 0,
-                dto.getIsFlammable() ? 1 : 0,
-                dto.getIsBiodegradable() ? 1 : 0,
-                dto.getEfficiency(),
-                dto.getEnergyConsumption(),
-                dto.getCo2Emission(),
-                dto.getCost(),
-                dto.getProcessTime(),
-                dto.getStorageTemperature(),
-                dto.getEnvironmentHumidity(),
-                dto.getExpectedGrowth()
-        };
-        Results results = nn.predict(input, enterprise, dto.getMethod());
+        Results results = nnService.predict(input, enterprise);
         enterprise.setResults(results);
 
-        // ⬇️ ЗБЕРЕЖЕННЯ В БАЗУ
+        // 3) Зберігаємо в БД
         enterpriseRepository.save(enterprise);
 
-        model.addAttribute("saved", true); // можна показати повідомлення
+        // 4) Повертаємося на Results-tab з прапорцем "saved"
+        model.addAttribute("saved", true);
         model.addAttribute("enterpriseDTO", dto);
         model.addAttribute("results", results);
         model.addAttribute("activeTab", "results");
 
         return "modeling";
     }
+
+    private EnterpriseData mapDtoToEntity(EnterpriseInputDTO dto) {
+        EnterpriseData enterprise = new EnterpriseData();
+        enterprise.setType(dto.getType());
+        enterprise.setAnnualOutput(dto.getAnnualOutput());
+        enterprise.setSeasonality(dto.getSeasonality());
+
+        // Waste
+        WasteData wasteData = new WasteData();
+        wasteData.setWasteType(dto.getWasteType());
+        wasteData.setWasteAmount(dto.getWasteAmount());
+        wasteData.setWasteDensity(dto.getWasteDensity());
+        wasteData.setWasteCondition(dto.getWasteCondition());
+        wasteData.setToxic(dto.getIsToxic());
+        wasteData.setFlammable(dto.getIsFlammable());
+        wasteData.setBiodegradable(dto.getIsBiodegradable());
+        wasteData.setEnterprise(enterprise);
+        enterprise.setWasteData(wasteData);
+
+        // Recycling
+        RecyclingProcess process = new RecyclingProcess();
+        process.setMethod(dto.getMethod());
+        process.setEfficiency(dto.getEfficiency());
+        process.setEnergyConsumption(dto.getEnergyConsumption());
+        process.setCo2Emission(dto.getCo2Emission());
+        process.setCost(dto.getCost());
+        process.setProcessTime(dto.getProcessTime());
+        process.setEnterprise(enterprise);
+        enterprise.setRecyclingProcess(process);
+
+        // Env
+        EnvironmentalParameters env = new EnvironmentalParameters();
+        env.setStorageTemperature(dto.getStorageTemperature());
+        env.setEnvironmentHumidity(dto.getEnvironmentHumidity());
+        env.setExpectedGrowth(dto.getExpectedGrowth());
+        env.setEnterprise(enterprise);
+        enterprise.setEnvironmentalParameters(env);
+
+        return enterprise;
+    }
+
 
 }

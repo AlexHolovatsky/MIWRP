@@ -1,6 +1,6 @@
-<!-- File: pages-html/modeling.html -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,58 +8,74 @@
   <script src="/fonts/Orbitron-Regular.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="../styles-css/modeling.css">
+  <link rel="stylesheet" href="../static/styles-css/modeling.css">
   <link rel="stylesheet" href="../styles-css/results.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
 </head>
+
 <body>
   <header class="header">
-    <div class="logo">🔁 EcoModel</div>
-    <a href="../pages-html/index.html" class="logout">← Exit</a>
+    <a href="/#" class="go-to-landing-page">
+      <div class="logo">EcoModel</div>
+    </a>
+    <a href="/monitoring" class="back-to-monitoring">Monitoring</a>
+    <a href="/#" class="logout">← Exit</a>
   </header>
 
   <div class="container">
     <h1>PROCESS MODELING<br>RECYCLING</h1>
 
     <div class="tabs">
-      <button class="tab" th:classappend="${activeTab} == 'input' ? ' active' : ''" onclick="showTab('input')">Entering</button>
-      <button class="tab" th:classappend="${activeTab} == 'results' ? ' active' : ''" onclick="showTab('results')">Results</button>
+      <button class="tab" th:classappend="${activeTab} == 'input' ? ' active' : ''"
+        onclick="showTab('input')">Entering</button>
+      <button class="tab" th:classappend="${activeTab} == 'results' ? ' active' : ''"
+        onclick="showTab('results')">Results</button>
     </div>
 
+    <!-- =============== INPUT TAB ================= -->
     <div id="input" class="tab-content" th:classappend="${activeTab} == 'input' ? ' active' : ''">
       <form class="form" id="modelForm" th:action="@{/submit-modeling}" th:object="${enterpriseDTO}" method="post">
         <h2>Entering enterprise and recycling parameters</h2>
 
-        <!-- Підприємство -->
+        <!-- Enterprise -->
         <fieldset>
           <legend>Enterprise data</legend>
           <div class="row">
-            <input type="text" th:field="*{type}" placeholder="Type of enterprise">
-            <input type="text" th:field="*{annualOutput}" placeholder="Annual production volume">
+            <!-- краще select, щоб збігалося зі one-hot -->
+            <select th:field="*{type}" class="styled-select">
+              <option value="" disabled selected hidden>Type of enterprise</option>
+              <option value="metallurgy">Metallurgy</option>
+              <option value="chemical">Chemical</option>
+              <option value="energy">Energy</option>
+              <option value="recycling">Recycling</option>
+            </select>
+            <input type="text" th:field="*{annualOutput}" placeholder="Annual production volume (tons/year)">
           </div>
           <div class="row radio">
             <label>Seasonality of production:</label>
-            <label><input type="radio" th:field="*{seasonality}" value="Permanent"> Permanent</label>
-            <label><input type="radio" th:field="*{seasonality}" value="Seasonal"> Seasonal</label>
+            <label><input type="radio" th:field="*{seasonality}" value="permanent"> Permanent</label>
+            <label><input type="radio" th:field="*{seasonality}" value="seasonal"> Seasonal</label>
           </div>
         </fieldset>
 
-        <!-- Відходи -->
+        <!-- Waste -->
         <fieldset>
           <legend>Waste data</legend>
           <div class="row">
             <select th:field="*{wasteType}" class="styled-select">
               <option value="" disabled selected hidden>Waste type</option>
-              <option value="Органічні">Organic</option>
-              <option value="Пластик">Plastic</option>
-              <option value="Метал">Metal</option>
+              <option value="organic">Organic</option>
+              <option value="plastic">Plastic</option>
+              <option value="metal">Metal</option>
+              <option value="mixed">Mixed</option>
             </select>
-            <input type="text" th:field="*{wasteAmount}" placeholder="Amount of waste">
+            <input type="text" th:field="*{wasteAmount}" placeholder="Amount of waste (tons/year)">
           </div>
           <div class="row">
-            <input type="text" th:field="*{wasteDensity}" placeholder="Waste density">
-            <input type="text" th:field="*{wasteCondition}" placeholder="Waste status">
+            <input type="text" th:field="*{wasteDensity}" placeholder="Waste density (t/m³ or g/cm³)">
+            <input type="text" th:field="*{wasteCondition}" placeholder="Waste status (solid, liquid, etc.)">
           </div>
           <div class="checkboxes">
             <label><input type="checkbox" th:field="*{isToxic}"> Toxicity</label>
@@ -68,40 +84,30 @@
           </div>
         </fieldset>
 
-
-        <!-- Рециркуляція -->
+        <!-- Current process indicators (inputs for NN, не метод/ефективність) -->
         <fieldset>
-          <legend>Recycling process data</legend>
+          <legend>Current process indicators</legend>
           <div class="row">
-            <select th:field="*{method}" class="styled-select">
-              <option value="" disabled selected hidden>Recycling method</option>
-              <option value="Separation">Separation</option>
-              <option value="Incineration">Incineration</option>
-              <option value="Composting">Composting</option>
-            </select>
-            <input type="text" th:field="*{efficiency}" placeholder="Recycling efficiency">
+            <input type="text" th:field="*{energyConsumption}" placeholder="Energy consumption (kWh/year)">
+            <input type="text" th:field="*{co2Emission}" placeholder="Current CO₂ emissions (kg/year)">
           </div>
           <div class="row">
-            <input type="text" th:field="*{energyConsumption}" placeholder="Energy consumption">
-            <input type="text" th:field="*{co2Emission}" placeholder="CO₂ emissions">
-          </div>
-          <div class="row">
-            <input type="text" th:field="*{cost}" placeholder="Recycling cost">
-            <input type="text" th:field="*{processTime}" placeholder="Process time">
+            <input type="text" th:field="*{cost}" placeholder="Current recycling cost (currency/year)">
           </div>
         </fieldset>
 
-        <!-- Екологічні параметри -->
+        <!-- Environmental parameters -->
         <fieldset>
           <legend>Additional environmental parameters</legend>
           <div class="row">
-            <input type="text" th:field="*{storageTemperature}" placeholder="Storage temperature">
-            <input type="text" th:field="*{environmentHumidity}" placeholder="Ambient humidity">
+            <input type="text" th:field="*{storageTemperature}" placeholder="Storage temperature (°C)">
+            <input type="text" th:field="*{environmentHumidity}" placeholder="Ambient humidity (%)">
           </div>
           <div class="row">
-            <input type="text" th:field="*{expectedGrowth}" placeholder="Expected production growth">
+            <input type="text" th:field="*{expectedGrowth}" placeholder="Expected production growth (% per year)">
           </div>
         </fieldset>
+
         <div class="row" style="justify-content: flex-end; gap: 10px; margin-top: 20px;">
           <label for="uploadJson" class="upload-btn">Upload</label>
           <input type="file" id="uploadJson" accept=".json" style="display: none;" />
@@ -111,6 +117,7 @@
       </form>
     </div>
 
+    <!-- =============== RESULTS TAB ================= -->
     <div id="results" class="tab-content" th:classappend="${activeTab} == 'results' ? ' active' : ''">
       <div class="results-container" th:if="${results != null}">
         <div class="results-text">
@@ -135,9 +142,8 @@
             <button onclick="nextChart()" class="arrow-btn">▶</button>
           </div>
 
-          <!-- 👇 Save Button всередині results-graph, але під графіком -->
           <div style="margin-top: 20px; display: flex; justify-content: center; align-items: center; gap: 20px;">
-          <button type="button" class="submit" onclick="openSearchPopup()">🔍 Search</button>
+            <button type="button" class="submit" onclick="openSearchPopup()">🔍 Search</button>
             <button type="button" class="submit" onclick="generatePDF()">🖨️ Generate PDF</button>
             <button type="button" class="submit" onclick="saveResults()">💾 Save</button>
           </div>
@@ -149,6 +155,8 @@
       </div>
     </div>
   </div>
+
+  <!-- POPUP SEARCH -->
   <div id="searchPopup" class="popup-overlay" style="display: none;">
     <div class="popup">
       <div class="popup-header">
@@ -158,19 +166,22 @@
       <div class="popup-table">
         <table>
           <thead>
-          <tr><th>Enterprise Name</th><th>Select</th></tr>
+            <tr>
+              <th>Enterprise Name</th>
+              <th>Select</th>
+            </tr>
           </thead>
-          <tbody id="enterpriseTableBody">
-          <!-- JS наповнить цю таблицю -->
-          </tbody>
+          <tbody id="enterpriseTableBody"></tbody>
         </table>
       </div>
     </div>
   </div>
+
   <script>
+    const CO2_REFERENCE_MAX = 50000;
     function openSearchPopup() {
       document.getElementById("searchPopup").style.display = "flex";
-      loadEnterprises(); // підгружаємо список
+      loadEnterprises();
     }
 
     function closeSearchPopup() {
@@ -178,12 +189,12 @@
     }
 
     function loadEnterprises() {
-      fetch("/api/enterprises") // зроби контролер, що повертає JSON
-              .then(res => res.json())
-              .then(data => {
-                window.enterprises = data; // зберігаємо глобально
-                renderEnterpriseTable(data);
-              });
+      fetch("/api/enterprises")
+        .then(res => res.json())
+        .then(data => {
+          window.enterprises = data;
+          renderEnterpriseTable(data);
+        });
     }
 
     function renderEnterpriseTable(data) {
@@ -192,9 +203,9 @@
       data.forEach(ent => {
         const row = document.createElement("tr");
         row.innerHTML = `
-      <td>${ent.type}</td>
-      <td><button onclick="selectEnterprise('${ent.id}')">Select</button></td>
-    `;
+        <td>${ent.type}</td>
+        <td><button onclick="selectEnterprise('${ent.id}')">Select</button></td>
+      `;
         tbody.appendChild(row);
       });
     }
@@ -207,12 +218,12 @@
 
     function selectEnterprise(id) {
       fetch(`/api/enterprises/${id}`)
-              .then(res => res.json())
-              .then(data => {
-                fillFormFromEnterprise(data);
-                closeSearchPopup();
-                showTab("results"); // відкриваємо таб результатів
-              });
+        .then(res => res.json())
+        .then(data => {
+          fillFormFromEnterprise(data);
+          closeSearchPopup();
+          showTab("results");
+        });
     }
 
     function fillFormFromEnterprise(data) {
@@ -233,14 +244,11 @@
         }
       }
 
-      // Тригеримо сабміт форму вручну:
       form.dispatchEvent(new Event("submit", { cancelable: true }));
     }
 
-
     let chartInstance = null;
     let chartIndex = 0;
-
     const chartConfigs = [];
 
     function showTab(tabId) {
@@ -250,7 +258,6 @@
       const index = tabId === 'input' ? 0 : 1;
       document.querySelectorAll('.tab')[index].classList.add('active');
     }
-
 
     function clearForm() {
       const form = document.getElementById("modelForm");
@@ -291,228 +298,379 @@
       fetch("/save-modeling", {
         method: "POST",
         body: new URLSearchParams(formData),
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        }
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       })
-              .then(response => {
-                if (response.ok) {
-                  alert("✅ Data successfully saved!");
-                } else {
-                  alert("❌ Failed to save data.");
-                }
-              })
-              .catch(err => {
-                console.error("Save error:", err);
-                alert("❌ An error occurred while saving.");
-              });
+        .then(response => {
+          if (response.ok) {
+            alert("✅ Data successfully saved!");
+          } else {
+            alert("❌ Failed to save data.");
+          }
+        })
+        .catch(err => {
+          console.error("Save error:", err);
+          alert("❌ An error occurred while saving.");
+        });
     }
 
-      const resultFields = document.querySelectorAll(".results-text h3");
-      const resultLabels = document.querySelectorAll(".results-text p");
-
-      // Додаємо графік із canvas
-      const chartCanvas = document.getElementById("resultsChart");
-      if (chartCanvas) {
-        const chartImage = chartCanvas.toDataURL("image/png", 1.0);
-        y += 10;
-        doc.addImage(chartImage, "PNG", 60, y, 460, 300);
-      }
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
 
     async function generatePDF() {
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF("p", "pt", "a4");
-      const margin = 40;
-      let y = margin;
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF("p", "pt", "a4");
 
-      // Темний фон
-      pdf.setFillColor(10, 10, 31);
-      pdf.rect(0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight(), "F");
+  const pageWidth  = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 40;
+  let y = margin;
 
-      // Заголовок
-      pdf.setFont("helvetica", "bold");
-      pdf.setTextColor(0, 255, 255);
-      pdf.setFontSize(20);
-      pdf.text("PROCESS MODELING: RECYCLING REPORT", margin, y);
-      y += 30;
+  // ===== 0. Темний фон сторінки =====
+  pdf.setFillColor(6, 10, 24); // #020617 приблизно
+  pdf.rect(0, 0, pageWidth, pageHeight, "F");
 
-      // Горизонтальна лінія
-      pdf.setDrawColor(0, 255, 255);
-      pdf.setLineWidth(1);
-      pdf.line(margin, y, 555, y);
-      y += 15;
+  // ===== 1. Заголовок =====
+  pdf.setFont("helvetica", "bold");
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFontSize(20);
+  pdf.text("PROCESS MODELING: RECYCLING REPORT", margin, y);
+  y += 26;
 
-      // Вхідні параметри
-      pdf.setFont("helvetica", "normal");
-      pdf.setTextColor(180);
-      pdf.setFontSize(13);
-      pdf.text("Input Parameters", margin, y);
-      y += 20;
+  pdf.setFontSize(11);
+  pdf.setTextColor(148, 163, 184); // muted
+  pdf.text("Snapshot of input parameters, model forecasts and charts", margin, y);
+  y += 20;
 
-      const formData = new FormData(document.getElementById("modelForm"));
-      const inputs = [
-        ["Enterprise", formData.get("type")],
-        ["Annual Output", formData.get("annualOutput")],
-        ["Seasonality", formData.get("seasonality")],
-        ["Waste Type", formData.get("wasteType")],
-        ["Waste Amount", formData.get("wasteAmount")],
-        ["Waste Density", formData.get("wasteDensity")],
-        ["Waste Condition", formData.get("wasteCondition")],
-        ["Toxic", formData.get("isToxic") ? "Yes" : "No"],
-        ["Flammable", formData.get("isFlammable") ? "Yes" : "No"],
-        ["Biodegradable", formData.get("isBiodegradable") ? "Yes" : "No"],
-        ["Method", formData.get("method")],
-        ["Efficiency (%)", formData.get("efficiency")],
-        ["CO2 Emission", formData.get("co2Emission")],
-        ["Cost", formData.get("cost")],
-        ["Process Time", formData.get("processTime")],
-        ["Storage Temp", formData.get("storageTemperature")],
-        ["Humidity", formData.get("environmentHumidity")],
-        ["Growth", formData.get("expectedGrowth")],
-      ];
+  // Лінія під заголовком
+  pdf.setDrawColor(34, 197, 94); // accent
+  pdf.setLineWidth(1);
+  pdf.line(margin, y, pageWidth - margin, y);
+  y += 18;
 
-      pdf.setTextColor(255);
-      inputs.forEach(([label, value]) => {
-        pdf.text(`${label}: ${value ?? "-"}`, margin + 20, y);
-        y += 14;
-      });
+  // ===== 2. Вхідні параметри (дві колонки) =====
+  const formData = new FormData(document.getElementById("modelForm"));
 
-      y += 10;
-      pdf.setDrawColor(0, 255, 255);
-      pdf.line(margin, y, 555, y);
-      y += 20;
+  const inputs = [
+    ["Enterprise type", formData.get("type")],
+    ["Annual output (t/year)", formData.get("annualOutput")],
+    ["Seasonality", formData.get("seasonality") || "-"],
 
-      // Forecast Results
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(14);
-      pdf.setTextColor(0, 255, 255);
-      pdf.text("Forecast Results", margin, y);
-      y += 20;
+    ["Waste type", formData.get("wasteType")],
+    ["Waste amount (t/year)", formData.get("wasteAmount")],
+    ["Waste density (t/m³ or g/cm³)", formData.get("wasteDensity")],
+    ["Waste condition", formData.get("wasteCondition")],
 
-      const resEl = document.querySelectorAll(".results-text h3");
-      const resLabel = document.querySelectorAll(".results-text p");
+    ["Toxic", formData.get("isToxic") ? "Yes" : "No"],
+    ["Combustible", formData.get("isFlammable") ? "Yes" : "No"],
+    ["Biodegradable", formData.get("isBiodegradable") ? "Yes" : "No"],
 
-      pdf.setFont("helvetica", "normal");
-      for (let i = 0; i < resEl.length; i++) {
-        pdf.setTextColor(180);
-        pdf.setFontSize(11);
-        pdf.text(resLabel[i].innerText, margin + 20, y);
-        y += 14;
-        pdf.setTextColor(255);
-        pdf.setFontSize(13);
-        pdf.text(resEl[i].innerText, margin + 40, y);
-        y += 18;
-      }
+    ["Energy consumption (kWh/year)", formData.get("energyConsumption")],
+    ["Current CO₂ emission (kg/year)", formData.get("co2Emission")],
+    ["Current recycling cost", formData.get("cost")],
 
-      y += 20;
-      pdf.setTextColor(0, 255, 255);
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(13);
-      pdf.text("Chart", margin, y);
-      y += 10;
+    ["Storage temperature (°C)", formData.get("storageTemperature")],
+    ["Ambient humidity (%)", formData.get("environmentHumidity")],
+    ["Expected production growth (%/year)", formData.get("expectedGrowth")]
+  ];
 
-      // Графік
-      const chartCanvas = document.getElementById("resultsChart");
-      if (chartCanvas) {
-        const chartImage = chartCanvas.toDataURL("image/png", 1.0);
-        const aspectRatio = chartCanvas.width / chartCanvas.height;
-        const imgWidth = 400;
-        const imgHeight = imgWidth / aspectRatio;
+  pdf.setFont("helvetica", "bold");
+  pdf.setTextColor(34, 197, 94);
+  pdf.setFontSize(13);
+  pdf.text("Input parameters snapshot", margin, y);
+  y += 18;
 
-        pdf.addImage(chartImage, "PNG", margin, y, imgWidth, imgHeight);
-      }
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(10);
+  pdf.setTextColor(229, 231, 235);
 
-      pdf.save("eco-modeling-report.pdf");
+  const colWidth = (pageWidth - margin * 2 - 20) / 2;
+  inputs.forEach((item, idx) => {
+    const [label, valueRaw] = item;
+    const value = valueRaw == null || valueRaw === "" ? "-" : String(valueRaw);
+
+    const col = idx % 2;
+    const x = margin + col * (colWidth + 20);
+
+    pdf.setTextColor(148, 163, 184);
+    pdf.text(label + ":", x, y);
+    pdf.setTextColor(255, 255, 255);
+    pdf.text(value, x, y + 12);
+
+    if (col === 1) {
+      y += 24; // наступний ряд
     }
+  });
+
+  // Якщо елементів непарна кількість — додамо відступ вниз
+  if (inputs.length % 2 === 1) {
+    y += 24;
+  } else {
+    y += 12;
+  }
+
+  // Розділювальна лінія
+  pdf.setDrawColor(55, 65, 81);
+  pdf.line(margin, y, pageWidth - margin, y);
+  y += 20;
+
+  // ===== 3. Результати моделі (4 метрики) =====
+  const resLabels = document.querySelectorAll(".results-text p");
+  const resValues = document.querySelectorAll(".results-text h3");
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(13);
+  pdf.setTextColor(34, 197, 94);
+  pdf.text("Model forecasts", margin, y);
+  y += 18;
+
+  // Маленькі "картки" з результатами
+  const cardWidth = (pageWidth - margin * 2 - 20) / 2;
+  const cardHeight = 46;
+
+  for (let i = 0; i < resValues.length; i++) {
+    const label = resLabels[i]?.innerText || "";
+    const value = resValues[i]?.innerText || "--";
+
+    const col = i % 2;
+    const x = margin + col * (cardWidth + 20);
+
+    // фон картки
+    pdf.setFillColor(15, 23, 42);
+    pdf.setDrawColor(75, 85, 99);
+    pdf.roundedRect(x, y - 6, cardWidth, cardHeight, 6, 6, "FD");
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.setTextColor(156, 163, 175);
+    pdf.text(label, x + 10, y + 6);
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(13);
+    pdf.setTextColor(249, 250, 251);
+    pdf.text(value, x + 10, y + 24);
+
+    if (col === 1) {
+      y += cardHeight + 10;
+    }
+  }
+  if (resValues.length % 2 === 1) {
+    y += cardHeight + 10;
+  } else {
+    y += 10;
+  }
+
+  // ===== 4. Графіки (всі з chartConfigs) =====
+  const chartCanvas = document.getElementById("resultsChart");
+  const chartImages = [];
+
+  if (chartCanvas && chartConfigs.length > 0) {
+    const originalIndex = chartIndex;
+
+    // рендеримо кожен графік у canvas і зберігаємо dataURL
+    for (let i = 0; i < chartConfigs.length; i++) {
+      renderChart(chartConfigs[i]);
+      // трохи чекаємо, щоб Chart.js встиг домалювати
+      await sleep(200);
+      chartImages.push(chartCanvas.toDataURL("image/png", 1.0));
+    }
+
+    // повертаємо на екран той графік, який був
+    if (chartConfigs[originalIndex]) {
+      renderChart(chartConfigs[originalIndex]);
+    }
+  }
+
+  // Якщо графіки є — переносимо на нову сторінку
+  if (chartImages.length > 0) {
+    pdf.addPage();
+    // фон для другої сторінки
+    pdf.setFillColor(6, 10, 24);
+    pdf.rect(0, 0, pageWidth, pageHeight, "F");
+
+    y = margin;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(14);
+    pdf.setTextColor(34, 197, 94);
+    pdf.text("Model charts", margin, y);
+    y += 20;
+
+    const imgWidth = pageWidth - margin * 2;
+    const imgHeight = 180;
+
+    chartImages.forEach((img, index) => {
+      if (y + imgHeight > pageHeight - margin) {
+        pdf.addPage();
+        pdf.setFillColor(6, 10, 24);
+        pdf.rect(0, 0, pageWidth, pageHeight, "F");
+        y = margin;
+      }
+
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(11);
+      pdf.setTextColor(148, 163, 184);
+      const label =
+        index === 0
+          ? "Residual vs efficiency"
+          : index === 1
+          ? "Waste structure"
+          : "CO₂ vs reference";
+      pdf.text(label, margin, y - 4);
+
+      pdf.addImage(img, "PNG", margin, y, imgWidth, imgHeight);
+      y += imgHeight + 24;
+    });
+  }
+
+  // ===== 5. Зберігаємо файл =====
+  pdf.save("eco-modeling-report.pdf");
+}
 
 
     document.addEventListener("DOMContentLoaded", function () {
       const form = document.getElementById("modelForm");
-      if (form) {
-        form.addEventListener("submit", function (event) {
-          event.preventDefault();
+      if (!form) return;
 
-          const formData = new FormData(form);
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
 
-          fetch("/submit-modeling", {
-            method: "POST",
-            body: new URLSearchParams(formData),
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded'
+        const formData = new FormData(form);
+
+        fetch("/submit-modeling", {
+          method: "POST",
+          body: new URLSearchParams(formData),
+          headers: { "Content-Type": "application/x-www-form-urlencoded" }
+        })
+          .then(response => response.text())
+          .then(html => {
+            // 1) Парсимо HTML-відповідь
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, "text/html");
+
+            // 2) Беремо блок #results з відповіді і з поточної сторінки
+            const newResults = doc.getElementById("results");
+            const currentResults = document.getElementById("results");
+
+            if (!newResults || !currentResults) {
+              console.error("Results block not found in response");
+              return;
+            }
+
+            // 3) Оновлюємо результати на сторінці
+            currentResults.innerHTML = newResults.innerHTML;
+            showTab("results");
+
+            // 4) Дістаємо числа вже з ОНОВЛЕНОГО currentResults
+            const rText = currentResults
+              .querySelector(".results-text h3:nth-of-type(1)")
+              ?.innerText || "0";
+            const cText = currentResults
+              .querySelector(".results-text h3:nth-of-type(2)")
+              ?.innerText || "0";
+            const eText = currentResults
+              .querySelector(".results-text h3:nth-of-type(3)")
+              ?.innerText || "0";
+
+            const r = parseFloat(rText.replace("%", "")) || 0;  // Residual %
+            const c = parseFloat(cText) || 0;                   // CO₂ kg
+            const e = parseFloat(eText.replace("%", "")) || 0;  // Efficiency %
+
+            const recycledPart = Math.max(0, 100 - r);
+
+            // 5) Перебудовуємо масив графіків
+            chartConfigs.length = 0;
+            chartIndex = 0;
+
+            // ===== ГРАФІК 1: Residual vs Efficiency (%) =====
+            chartConfigs.push({
+              type: "bar",
+              data: {
+                labels: ["Residual waste", "Efficiency"],
+                datasets: [
+                  {
+                    label: "% of initial mass",
+                    data: [r, e],
+                    backgroundColor: [
+                      "rgba(239, 68, 68, 0.6)",  // червоний для залишків
+                      "rgba(34, 197, 94, 0.65)"  // зелений для ефективності
+                    ],
+                    borderColor: ["#ef4444", "#22c55e"],
+                    borderWidth: 1.5,
+                    borderRadius: 8
+                  }
+                ]
+              },
+              options: getChartOptions("Residual waste vs efficiency (%)", 100)
+            });
+
+            // ===== ГРАФІК 2: Doughnut – структура маси =====
+            chartConfigs.push({
+              type: "doughnut",
+              data: {
+                labels: ["Residual waste", "Recycled part"],
+                datasets: [
+                  {
+                    data: [r, recycledPart],
+                    backgroundColor: [
+                      "rgba(239, 68, 68, 0.85)",
+                      "rgba(34, 197, 94, 0.8)"
+                    ],
+                    borderColor: ["#020617", "#020617"],
+                    borderWidth: 2,
+                    hoverOffset: 4
+                  }
+                ]
+              },
+              options: {
+                ...getChartOptions("Structure of waste mass (%)"),
+                cutout: "55%",
+                plugins: {
+                  ...getChartOptions().plugins,
+                  legend: {
+                    labels: {
+                      color: "#e5e7eb",
+                      font: { family: "Inter", size: 11 }
+                    }
+                  }
+                }
+              }
+            });
+
+            // ===== ГРАФІК 3: CO₂ vs reference =====
+            chartConfigs.push({
+              type: "bar",
+              data: {
+                labels: ["Current CO₂", "Reference limit"],
+                datasets: [
+                  {
+                    label: "CO₂ emissions (kg/year)",
+                    data: [c, CO2_REFERENCE_MAX],
+                    backgroundColor: [
+                      "rgba(59, 130, 246, 0.75)",  // синій — фактичний CO₂
+                      "rgba(148, 163, 184, 0.5)"   // сірий — референс
+                    ],
+                    borderColor: ["#3b82f6", "#9ca3af"],
+                    borderWidth: 1.5,
+                    borderRadius: 8
+                  }
+                ]
+              },
+              options: getChartOptions("CO₂ emissions vs reference (kg/year)")
+            });
+
+            // 6) Малюємо перший графік
+            if (chartConfigs.length > 0) {
+              renderChart(chartConfigs[chartIndex]);
             }
           })
-                  .then(response => response.text())
-                  .then(html => {
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, "text/html");
-
-                    const newResults = doc.getElementById("results");
-                    const currentResults = document.getElementById("results");
-                    if (newResults && currentResults) {
-                      currentResults.innerHTML = newResults.innerHTML;
-                      showTab('results');
-
-                      const r = parseFloat(newResults.querySelector('h3:nth-of-type(1)').innerText.replace('%', ''));
-                      const c = parseFloat(newResults.querySelector('h3:nth-of-type(2)').innerText);
-                      const e = parseFloat(newResults.querySelector('h3:nth-of-type(3)').innerText.replace('%', ''));
-
-                      // Створюємо кілька графіків
-                      chartConfigs.length = 0;
-                      chartIndex = 0;
-
-                      chartConfigs.push({
-                        type: 'bar',
-                        data: {
-                          labels: ['Residual Waste (%)', 'CO₂ Emissions (kg)', 'Efficiency (%)'],
-                          datasets: [{
-                            label: 'Recycling Results',
-                            data: [r, c, e],
-                            backgroundColor: ['#00ffff55', '#ff005555', '#00ff8855'],
-                            borderColor: ['#00ffff', '#ff0055', '#00ff88'],
-                            borderWidth: 1
-                          }]
-                        },
-                        options: getChartOptions()
-                      });
-
-                      chartConfigs.push({
-                        type: 'doughnut',
-                        data: {
-                          labels: ['Residual Waste', 'Recycled'],
-                          datasets: [{
-                            data: [r, 100 - r],
-                            backgroundColor: ['#ff6600', '#00ffff'],
-                            borderWidth: 1
-                          }]
-                        },
-                        options: getChartOptions('Residual Waste Ratio')
-                      });
-
-                      chartConfigs.push({
-                        type: 'line',
-                        data: {
-                          labels: ['Initial', 'Mid Process', 'Final'],
-                          datasets: [{
-                            label: 'Efficiency Over Time',
-                            data: [e * 0.6, e * 0.8, e],
-                            fill: false,
-                            borderColor: '#00ffff',
-                            tension: 0.3
-                          }]
-                        },
-                        options: getChartOptions()
-                      });
-
-                      renderChart(chartConfigs[chartIndex]);
-                    }
-                  })
-                  .catch(err => {
-                    alert("❌ Сталася помилка. Перевірте заповнення форми.");
-                    console.error(err);
-                  });
-        });
-      }
+          .catch(err => {
+            alert("❌ Сталася помилка. Перевірте заповнення форми.");
+            console.error(err);
+          });
+      });
     });
+
 
     document.getElementById("uploadJson").addEventListener("change", function (event) {
       const file = event.target.files[0];
@@ -523,7 +681,6 @@
         try {
           const data = JSON.parse(e.target.result);
 
-          // Прості текстові поля
           for (const [key, value] of Object.entries(data)) {
             const field = document.querySelector(`[name="${key}"]`);
             if (!field) continue;
@@ -545,48 +702,61 @@
       reader.readAsText(file);
     });
 
-    function getChartOptions(title = 'Chart') {
-      return {
+    function getChartOptions(title = 'Chart', yMax = null) {
+      const options = {
         responsive: true,
         plugins: {
           legend: {
             labels: {
-              color: '#00ffff',
+              color: '#e5e7eb',
               font: {
-                family: 'Orbitron'
+                family: 'Inter',
+                size: 11
               }
             }
           },
           title: {
             display: true,
             text: title,
-            color: '#00ffff',
+            color: '#e5e7eb',
             font: {
-              size: 18,
-              family: 'Orbitron'
+              size: 14,
+              family: 'Inter',
+              weight: '600'
             }
           }
         },
         scales: {
+          x: {
+            ticks: {
+              color: '#9ca3af',
+              font: { family: 'Inter', size: 10 }
+            },
+            grid: {
+              color: 'rgba(148, 163, 184, 0.18)'
+            }
+          },
           y: {
             beginAtZero: true,
             ticks: {
-              color: '#00ffff',
-              font: { family: 'Orbitron' }
+              color: '#9ca3af',
+              font: { family: 'Inter', size: 10 }
             },
-            grid: { color: '#00ffff22' }
-          },
-          x: {
-            ticks: {
-              color: '#00ffff',
-              font: { family: 'Orbitron' }
-            },
-            grid: { color: '#00ffff22' }
+            grid: {
+              color: 'rgba(148, 163, 184, 0.22)'
+            }
           }
         }
       };
+
+      if (yMax !== null && options.scales && options.scales.y) {
+        options.scales.y.max = yMax;
+      }
+
+      return options;
     }
   </script>
 
 </body>
+
 </html>

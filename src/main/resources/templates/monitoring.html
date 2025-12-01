@@ -1,13 +1,405 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Моніторинг</title>
-    <link rel="stylesheet" href="../styles-css/style.css">
+    <title>Моніторинг промислових відходів</title>
+
+    <!-- Leaflet CSS (для мапи) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <link rel="stylesheet" href="../styles-css/monitoring.css">
+
+    <!-- Шрифт (не обовʼязково, але сучасно) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
-    <h1 style="text-align: center; margin-top: 100px;">Це сторінка Моніторинг</h1>
-    <p style="text-align: center;">Поки в розробці.</p>
+    <div class="monitoring-layout">
+        <!-- БІЧНА ПАНЕЛЬ -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-accent-dot"></div>
+                <div class="sidebar-header-text">
+                    <div class="sidebar-title">Моніторинг промисловості</div>
+                    <div class="sidebar-subtitle">Модельні дані для рециркуляції відходів</div>
+                </div>
+            </div>
+
+            <!-- Картки зі статистикою -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Обʼєкти на мапі</div>
+                    <div class="stat-value" id="stat-total-sites">–</div>
+                    <div class="stat-chip">
+                        <div class="stat-chip-dot stat-chip-dot--ok"></div>
+                        <span id="stat-active-sites">Активні: –</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Орієнтовний обʼєм відходів</div>
+                    <div class="stat-value" id="stat-total-waste">–</div>
+                    <div class="stat-chip">
+                        <div class="stat-chip-dot stat-chip-dot--danger"></div>
+                        <span id="stat-critical-share">Критичні кластери: –</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Фільтри -->
+            <div class="filters-block">
+                <div class="filters-title">Фільтри</div>
+
+                <div class="filter-group">
+                    <div class="filter-label">
+                        <span>Тип промисловості</span>
+                    </div>
+                    <select id="industryTypeFilter" class="filter-select">
+                        <option value="all">Усі типи</option>
+                        <option value="metallurgy">Металургія</option>
+                        <option value="chemical">Хімічна</option>
+                        <option value="energy">Енергетика</option>
+                        <option value="recycling">Переробка / рециркуляція</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <div class="filter-label">
+                        <span>Рівень впливу</span>
+                    </div>
+                    <select id="impactFilter" class="filter-select">
+                        <option value="all">Будь-який</option>
+                        <option value="low">Низький</option>
+                        <option value="medium">Середній</option>
+                        <option value="high">Високий</option>
+                    </select>
+                </div>
+
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="recyclingOnlyCheckbox">
+                    Показати лише обʼєкти з потенціалом рециркуляції
+                </label>
+            </div>
+
+            <!-- Легенда -->
+            <div class="legend">
+                <div class="legend-item">
+                    <span class="legend-dot legend-dot--low"></span>
+                    <span>низький вплив</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot legend-dot--medium"></span>
+                    <span>середній вплив</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot legend-dot--high"></span>
+                    <span>високий вплив</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot legend-dot--recycling"></span>
+                    <span>переробка</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ПРАВА ЧАСТИНА З МАПОЮ -->
+        <div class="map-wrapper">
+            <header class="map-header">
+                <div class="map-title-block">
+                    <div class="map-title">Карта промислових обʼєктів України</div>
+                    <div class="map-subtitle">
+                        Просторова візуалізація джерел промислових відходів та потенціалу рециркуляції (модельні дані)
+                    </div>
+                </div>
+                <div class="map-period-pill">
+                    <a href="/#" class="back-link"><span class="map-period-label">Back to landing page</span></a>
+                </div>
+            </header>
+
+            <section class="map-container">
+                <div id="map"></div>
+                <div class="map-overlay"></div>
+                <div class="map-infobar">
+                    <span class="map-infobar-text">Клацніть по маркеру, щоб переглянути деталі обʼєкта</span>
+                    <strong id="visibleCountInfo" class="map-infobar-count">Обʼєктів: –</strong>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        let industries = [];
+        // Ініціалізація мапи України
+        const map = L.map('map', {
+            zoomControl: true,
+            minZoom: 5,
+            maxZoom: 12
+        }).setView([49.0, 32.0], 6);
+
+        // Підкладка OpenStreetMap
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>'
+        }).addTo(map);
+
+        // Шар з маркерами
+        const markersLayer = L.layerGroup().addTo(map);
+
+        function getColorByImpact(impactLevel, type) {
+            if (type === 'recycling') {
+                return '#0ea5e9'; // синій для переробки
+            }
+            switch (impactLevel) {
+                case 'low':
+                    return '#22c55e';
+                case 'medium':
+                    return '#eab308';
+                case 'high':
+                    return '#ef4444';
+                default:
+                    return '#6b7280';
+            }
+        }
+
+        function getImpactLabel(impactLevel) {
+            switch (impactLevel) {
+                case 'low':
+                    return 'низький вплив';
+                case 'medium':
+                    return 'середній вплив';
+                case 'high':
+                    return 'високий вплив';
+                default:
+                    return 'невідомо';
+            }
+        }
+
+        function getTypeLabel(type) {
+            switch (type) {
+                case 'metallurgy':
+                    return 'металургія';
+                case 'chemical':
+                    return 'хімічна промисловість';
+                case 'energy':
+                    return 'енергетика';
+                case 'recycling':
+                    return 'рециркуляція / переробка';
+                default:
+                    return type;
+            }
+        }
+
+        function detectTypeFromTags(tags) {
+            if (!tags) return 'metallurgy';
+
+            // 1. Прямо точки переробки
+            if (tags.amenity === 'recycling') return 'recycling';
+            if (tags.recycling_type === 'centre' || tags.recycling_type === 'center') return 'recycling';
+
+            // 2. Будь-які "waste / recycling" штуки
+            if (tags.waste) return 'recycling';
+
+            // Якщо є окремі види переробки (скло, пластик, метал тощо)
+            const recyclingKeys = Object.keys(tags).filter(k => k.startsWith('recycling:'));
+            if (recyclingKeys.length > 0) return 'recycling';
+
+            // 3. За значенням industrial
+            if (tags.industrial) {
+                const val = tags.industrial.toLowerCase();
+                if (val.includes('recycle') || val.includes('waste')) return 'recycling';
+                if (val.includes('chem') || val.includes('acid')) return 'chemical';
+                if (val.includes('steel') || val.includes('metal')) return 'metallurgy';
+            }
+
+            // 4. Якщо це промзона загального типу
+            if (tags.landuse === 'industrial') {
+                return 'metallurgy';
+            }
+
+            return 'metallurgy';
+        }
+
+
+        async function loadSitesFromApi() {
+            try {
+                const resp = await fetch('/api/industrial-sites');
+                if (!resp.ok) {
+                    throw new Error('API error: ' + resp.status);
+                }
+
+                const data = await resp.json();
+
+                industries = data.map(site => ({
+                    id: site.id,
+                    name: site.name,
+                    city: site.city,
+                    coords: [site.latitude, site.longitude],
+                    type: site.type,
+                    impactLevel: site.impactLevel,
+                    annualWasteTons: site.annualWasteTons,
+                    annualCo2Tons: site.annualCo2Tons,
+
+                    toxicityIndex: site.toxicityIndex,              // 🔹 mg/kg
+                    energyConsumptionMWh: site.energyConsumptionMWh,
+                    airPollutionIndex: site.airPollutionIndex,      // 🔹 AQI 0–500
+
+                    recyclingPotential: site.recyclingPotential,
+                    status: site.status
+                }));
+
+                updateStats();
+                renderMarkers();
+            } catch (e) {
+                console.error('Помилка завантаження /api/industrial-sites:', e);
+            }
+        }
+
+        function passesFilters(site) {
+            const typeFilter = document.getElementById('industryTypeFilter').value;
+            const impactFilter = document.getElementById('impactFilter').value;
+            const recyclingOnly = document.getElementById('recyclingOnlyCheckbox').checked;
+
+            if (typeFilter !== 'all' && site.type !== typeFilter) return false;
+            if (impactFilter !== 'all' && site.impactLevel !== impactFilter) return false;
+            if (recyclingOnly && site.type !== 'recycling') return false;
+
+            return true;
+        }
+
+        function getToxicityLevel(tox) {
+            // tox = site.toxicityIndex (0–100 або що там у тебе)
+            if (tox <= 50) return 'низька токсичність';
+            if (tox <= 500) return 'помірна токсичність';
+            if (tox <= 2000) return 'висока токсичність';
+            return 'дуже висока токсичність';
+        }
+
+        function getAirQualityLevel(aqi) {
+            // aqi = site.airPollutionIndex (AQI)
+            if (aqi <= 50) return 'чисте повітря';
+            if (aqi <= 100) return 'прийнятне';
+            if (aqi <= 200) return 'шкідливе';
+            return 'висока загроза';
+        }
+
+        function renderMarkers() {
+            markersLayer.clearLayers();
+            let visibleCount = 0;
+
+            industries.forEach(site => {
+                if (!passesFilters(site)) return;
+
+                const color = getColorByImpact(site.impactLevel, site.type);
+                const co2Kt = site.annualCo2Tons / 1000.0;   // 🔹 ДОДАЛИ ОЦЕ
+
+                const marker = L.circleMarker(site.coords, {
+                    radius: site.type === 'recycling' ? 10 : 8,
+                    color: color,
+                    weight: 2,
+                    fillColor: color,
+                    fillOpacity: 0.8
+                });
+
+                const popupHtml = `
+    <div class="popup">
+        <div class="popup-title">${site.name}</div>
+        <div class="popup-city">${site.city}, Україна</div>
+        <div class="popup-tag-row">
+            <span class="popup-tag popup-tag--type">${getTypeLabel(site.type)}</span>
+            <span class="popup-tag popup-tag--impact-${site.impactLevel}">
+                ${getImpactLabel(site.impactLevel)}
+            </span>
+            <span class="popup-tag">Потенціал рециркуляції: ${site.recyclingPotential}</span>
+        </div>
+
+        <div class="popup-metrics">
+            <div class="popup-metric">
+                <span>Відходи/рік:</span><br>
+                <strong>${site.annualWasteTons.toLocaleString('uk-UA')} т</strong>
+            </div>
+            <div class="popup-metric">
+                <span>CO₂/рік:</span><br>
+                <strong>${site.annualCo2Tons.toLocaleString('uk-UA')} т</strong>
+            </div>
+        </div>
+
+        <div class="popup-metrics">
+            <div class="popup-metric">
+                <span>Індекс забруднення повітря (AQI):</span><br>
+                <strong>
+                    ${site.airPollutionIndex}
+                    (${getAirQualityLevel(site.airPollutionIndex)})
+                </strong>
+            </div>
+            <div class="popup-metric">
+                <span>Токсичність відходів:</span><br>
+                <strong>
+                    ${site.toxicityIndex.toLocaleString('uk-UA')} мг/кг
+                    (${getToxicityLevel(site.toxicityIndex)})
+                </strong>
+            </div>
+        </div>
+
+        <div class="popup-metrics">
+            <div class="popup-metric">
+                <span>Енергоспоживання:</span><br>
+                <strong>${site.energyConsumptionMWh.toLocaleString('uk-UA')} МВт·год/рік</strong>
+            </div>
+        </div>
+    </div>
+`;
+
+
+                marker.bindPopup(popupHtml);
+                marker.addTo(markersLayer);
+                visibleCount++;
+            });
+
+            const visibleCountInfo = document.getElementById('visibleCountInfo');
+            if (visibleCountInfo) {
+                visibleCountInfo.textContent = `Обʼєктів: ${visibleCount}`;
+            }
+        }
+
+
+        function updateStats() {
+            const totalSites = industries.length;
+            const activeSites = industries.length;
+
+            const totalWaste = industries.reduce((sum, s) => sum + s.annualWasteTons, 0);
+            const criticalCount = industries.filter(s => s.impactLevel === 'high').length;
+            const criticalShare = totalSites > 0 ? Math.round(criticalCount / totalSites * 100) : 0;
+
+            const totalSitesEl = document.getElementById('stat-total-sites');
+            const activeSitesEl = document.getElementById('stat-active-sites');
+            const totalWasteEl = document.getElementById('stat-total-waste');
+            const criticalShareEl = document.getElementById('stat-critical-share');
+
+            if (totalSitesEl) totalSitesEl.textContent = totalSites.toString();
+            if (activeSitesEl) activeSitesEl.textContent = `Активні: ${activeSites}`;
+            if (totalWasteEl) totalWasteEl.textContent =
+                totalWaste.toLocaleString('uk-UA') + ' т/рік';
+            if (criticalShareEl) criticalShareEl.textContent =
+                `Критичні кластери: ${criticalShare}%`;
+        }
+
+        // Обробники фільтрів
+        document.getElementById('industryTypeFilter').addEventListener('change', renderMarkers);
+        document.getElementById('impactFilter').addEventListener('change', renderMarkers);
+        document.getElementById('recyclingOnlyCheckbox').addEventListener('change', renderMarkers);
+
+        // Початковий рендер
+        // updateStats();
+        // renderMarkers();
+        loadSitesFromApi();
+    </script>
 </body>
+
 </html>

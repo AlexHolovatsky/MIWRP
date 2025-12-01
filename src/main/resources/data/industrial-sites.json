@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "name": "Металургійний комбінат \"DniproSteel\"",
+    "city": "Дніпро",
+    "latitude": 48.45,
+    "longitude": 34.98,
+    "type": "metallurgy",
+
+    "annualWasteTons": 120000,
+    "annualCo2Tons": 350000,
+    "toxicityIndex": 75,
+    "energyConsumptionMWh": 900000,
+
+    "airPollutionIndex": 0
+  },
+  {
+    "id": 2,
+    "name": "Хімічний комплекс \"LvivChem\"",
+    "city": "Львів",
+    "latitude": 49.84,
+    "longitude": 24.03,
+    "type": "chemical",
+
+    "annualWasteTons": 100000,
+    "annualCo2Tons": 150000,
+    "toxicityIndex": 35,
+    "energyConsumptionMWh": 500000,
+
+    "airPollutionIndex": 0
+  },
+  {
+    "id": 3,
+    "name": "Центр рециркуляції \"EcoLoop\"",
+    "city": "Харків",
+    "latitude": 49.99,
+    "longitude": 36.23,
+    "type": "recycling",
+
+    "annualWasteTons": 180000,
+    "annualCo2Tons": 450000,
+    "toxicityIndex": 95,
+    "energyConsumptionMWh": 980000,
+
+    "airPollutionIndex": 0
+  }
+]

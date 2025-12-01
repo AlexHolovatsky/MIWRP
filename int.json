@@ -1,0 +1,22 @@
+{
+  "type": "metallurgy",
+  "annualOutput": 350000,
+  "seasonality": "permanent",
+
+  "wasteType": "organic",
+  "wasteAmount": 40000,
+  "wasteDensity": 0.8,
+  "wasteCondition": "liquid",
+
+  "isToxic": false,
+  "isFlammable": false,
+  "isBiodegradable": true,
+
+  "energyConsumption": 20000,
+  "co2Emission": 8500,
+  "cost": 330000,
+
+  "storageTemperature": 15,
+  "environmentHumidity": 65,
+  "expectedGrowth": 5
+}
